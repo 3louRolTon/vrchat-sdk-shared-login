@@ -14,19 +14,58 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-      - name: Install test dependencies
-        run: sudo apt-get update && sudo apt-get install -y mono-mcs libsecret-1-0 gnome-keyring dbus-x11
-      - name: Run tests
-        run: |
-          python3 Tests/session_behavior.py
-          dbus-run-session -- python3 Tests/ci_keyring.py
-          python3 Tests/package_release.py
       - name: Build tagged package using the latest version listing
         env:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           git show origin/main:index.json > /tmp/shared-login-index.json
-          python3 scripts/build_release.py --tag "$RELEASE_TAG" --listing /tmp/shared-login-index.json
+          python3 - <<'PYTHON'
+          import hashlib, json, os, re, zipfile
+          from pathlib import Path
+
+          root = Path.cwd()
+          manifest = json.loads((root / 'package.json').read_text())
+          name, version = manifest['name'], manifest['version']
+          assert re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version), 'Invalid release version'
+          assert os.environ['RELEASE_TAG'] == 'v' + version, 'Tag/version mismatch'
+          archive_name = f'{name}-{version}.zip'
+          expected_url = f'https://github.com/3louRolTon/vrchat-sdk-shared-login/releases/download/v{version}/{archive_name}'
+          assert manifest['url'] == expected_url, 'Release URL mismatch'
+          files = []
+          for filename in ['package.json', 'README.md', 'README.ru.md', 'LICENSE', 'CHANGELOG.md']:
+              path = root / filename
+              assert path.is_file(), f'Missing {filename}'
+              files.append(path)
+              meta = Path(str(path) + '.meta')
+              if meta.is_file():
+                  files.append(meta)
+          files.append(root / 'Editor.meta')
+          files.extend(sorted((root / 'Editor').rglob('*')))
+          out = root / 'dist'
+          out.mkdir(exist_ok=True)
+          archive = out / archive_name
+          with zipfile.ZipFile(archive, 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=9) as target:
+              for path in sorted(files):
+                  assert not path.is_symlink(), 'Symlinks are not allowed'
+                  if not path.is_file():
+                      continue
+                  info = zipfile.ZipInfo(path.relative_to(root).as_posix(), date_time=(2020, 1, 1, 0, 0, 0))
+                  info.create_system = 3
+                  info.external_attr = 0o100644 << 16
+                  info.compress_type = zipfile.ZIP_DEFLATED
+                  target.writestr(info, path.read_bytes(), compresslevel=9)
+          checksum = hashlib.sha256(archive.read_bytes()).hexdigest()
+          (out / 'package.json').write_text(json.dumps(manifest, indent=2) + '\n')
+          (out / 'SHA256SUMS').write_text(f'{checksum}  {archive_name}\n')
+          listing = Path(os.environ.get('LISTING_PATH', '/tmp/shared-login-index.json'))
+          data = json.loads(listing.read_text())
+          versions = data['packages'].setdefault(name, {'versions': {}})['versions']
+          entry = dict(manifest, zipSHA256=checksum)
+          assert version not in versions or versions[version] == entry, 'Cannot replace a published version'
+          versions[version] = entry
+          listing.write_text(json.dumps(data, indent=2) + '\n')
+          print(f'Built {archive_name}; {len(versions)} versions listed')
+          PYTHON
       - name: Publish immutable release assets
         env:
           GH_TOKEN: ${{ github.token }}

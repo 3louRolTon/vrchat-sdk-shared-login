@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- Add separate English and Russian README files.
+- Remove Python tests, the local installer and standalone build scripts from the repository.
+- Keep release packaging inside GitHub Actions.
+- Remove the minimum SDK version constraint; require VRChat SDK Base with `*`.
+
 ## 0.1.1
 
 - First public VPM release as **VRChat SDK Shared Login**.

@@ -10,11 +10,4 @@ Temp/
 Logs/
 UserSettings/
 .github.meta
-scripts.meta
-Tests/test_support.py.meta
-
-Tests/**/*.meta
-Tests.meta
-scripts/**/*.meta
-install.py.meta
 index.json.meta
