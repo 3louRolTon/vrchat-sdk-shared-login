@@ -1,0 +1,48 @@
+name: Release VPM package
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+concurrency:
+  group: vpm-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+      - name: Install test dependencies
+        run: sudo apt-get update && sudo apt-get install -y mono-mcs libsecret-1-0 gnome-keyring dbus-x11
+      - name: Run tests
+        run: |
+          python3 Tests/session_behavior.py
+          dbus-run-session -- python3 Tests/ci_keyring.py
+          python3 Tests/package_release.py
+      - name: Build tagged package using the latest version listing
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          git show origin/main:index.json > /tmp/shared-login-index.json
+          python3 scripts/build_release.py --tag "$RELEASE_TAG" --listing /tmp/shared-login-index.json
+      - name: Publish immutable release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: gh release create "$RELEASE_TAG" dist/*.zip dist/package.json dist/SHA256SUMS --verify-tag --title "VRChat SDK Shared Login $RELEASE_TAG" --notes-file CHANGELOG.md
+      - name: Update the VPM listing after assets are published
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          git checkout main
+          git pull --ff-only origin main
+          cp /tmp/shared-login-index.json index.json
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish VPM listing for $RELEASE_TAG"
+            git push origin main
+          fi

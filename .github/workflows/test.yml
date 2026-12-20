@@ -1,0 +1,22 @@
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install test dependencies
+        run: sudo apt-get update && sudo apt-get install -y mono-mcs libsecret-1-0 gnome-keyring dbus-x11
+      - name: Test session behavior with SDK and editor doubles
+        run: python3 Tests/session_behavior.py
+      - name: Test native Secret Service storage with an isolated keyring
+        run: dbus-run-session -- python3 Tests/ci_keyring.py
+      - name: Test VPM archive and version listing
+        run: python3 Tests/package_release.py

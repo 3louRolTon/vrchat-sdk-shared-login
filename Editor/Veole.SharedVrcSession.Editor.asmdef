@@ -1,0 +1,10 @@
+{
+  "name": "Veole.SharedVrcSession.Editor",
+  "references": [
+    "VRC.SDKBase.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "autoReferenced": true
+}
