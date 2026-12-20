@@ -28,6 +28,29 @@
             "url": "https://github.com/3louRolTon/vrchat-sdk-shared-login.git"
           },
           "zipSHA256": "5d953b2484c058b8735892e296b49af9f79fc217db217f8bf5c74ad7da8e89de"
+        },
+        "0.1.2": {
+          "name": "dev.veole.shared-vrc-session",
+          "displayName": "VRChat SDK Shared Login",
+          "version": "0.1.2",
+          "unity": "2022.3",
+          "description": "Share your VRChat SDK login across trusted Unity projects on Linux using the system keyring.",
+          "vpmDependencies": {
+            "com.vrchat.base": "*"
+          },
+          "author": {
+            "name": "3louRolTon",
+            "url": "https://github.com/3louRolTon"
+          },
+          "license": "MIT",
+          "documentationUrl": "https://github.com/3louRolTon/vrchat-sdk-shared-login#readme",
+          "changelogUrl": "https://github.com/3louRolTon/vrchat-sdk-shared-login/blob/main/CHANGELOG.md",
+          "url": "https://github.com/3louRolTon/vrchat-sdk-shared-login/releases/download/v0.1.2/dev.veole.shared-vrc-session-0.1.2.zip",
+          "repository": {
+            "type": "git",
+            "url": "https://github.com/3louRolTon/vrchat-sdk-shared-login.git"
+          },
+          "zipSHA256": "ca14e14325493158265f72eec8a8b1ac29a2c2be5661a1753041b18247513c9c"
         }
       }
     }
